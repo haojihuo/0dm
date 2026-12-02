@@ -1,0 +1,63 @@
+# /opt/jdy2/jdy2.conf 的样子（正式环境）。这个文件 600、属主 root。
+#
+# 写法（脚本既会 source 它，也会按行截取，所以比一般的 shell 文件严）：
+#   - 一行一个 键=值，等号两边不能有空格；
+#   - 注释只能单独占一行，值的后面不能跟注释；
+#   - 值里有空格、引号、花括号、$ 的要用单引号整个包起来；值里不能有竖线 |；
+#   - 没列在这里的键（JDY2_DB_PASS、各种内部口令、端口）由脚本自己生成、自己追加，不用管，也不要删；
+#   - 改了哪一项，要重跑注释里写的那个脚本才生效。
+# 复制到服务器后按实际情况填，真实的值不要提交回仓库。
+
+# ===== 跑 01 之前必须写好 =====
+# 正式环境：关调试、不设固定验证码、不建测试账号。（全部脚本都看它）
+JDY2_ENV=production
+# 这台应用机自己的内网 IP（不带域名时的入口 http://<它>:5174）。（全部脚本都看它）
+JDY2_PUBLIC_HOST=10.0.0.2
+# 不部署写死系统：菜单里不出现它的入口。（apply-overlay.sh backend）
+JDY2_HS_MENU_INJECT=false
+
+# ===== 三台机器的部署 =====
+# 公网入口机（A）的内网 IP：只信它带来的真实来源地址。（04-fpm-nginx.sh）
+JDY2_TRUSTED_PROXY=10.0.0.1
+# 每晚备份送到哪（C）；整行删掉就只留在本机。（backup.sh）
+JDY2_BACKUP_TARGET=root@10.0.0.3:/data/jdy2-backup
+# 本机留几天
+JDY2_BACKUP_KEEP_DAYS=7
+# 每天 0 点自动跟上游 master 更新。正式环境默认不开；要开，把下一行开头的 # 去掉再跑 07-cron.sh
+#JDY2_AUTO_UPDATE=1
+
+# ===== 短信（注册、找回密码的验证码），短信宝。（03-backend.sh）=====
+JDY2_SMS_BAO_USER=
+# 短信宝登录密码的 32 位小写 MD5，不是明文密码
+JDY2_SMS_BAO_PASSWORD=
+# 短信签名，可不填
+JDY2_SMS_BAO_SIGNATURE=
+
+# ===== 在线文档（WPS 开放平台）。（09-weboffice-service.sh）=====
+JDY2_WPS_APP_ID=
+JDY2_WPS_APP_SECRET=
+
+# ===== 微信小程序。（apply-overlay.sh backend）=====
+JDY2_MP_APPID=
+JDY2_MP_APPSECRET=
+# PC 端生成的小程序码打开哪个版本：小程序审核发布之前 trial，发布之后改成 release
+JDY2_MP_ENV_VERSION=trial
+# 订阅消息模板，JSON，形如 '{"survey_result":"模板id","message":"模板id"}'
+JDY2_MP_SUBSCRIBE_TEMPLATES='{}'
+
+# ===== 证照识别（腾讯云 OCR），可不填。（08-ai-service.sh）=====
+JDY2_TENCENT_OCR_SECRET_ID=
+JDY2_TENCENT_OCR_SECRET_KEY=
+
+# ===== 对接普惠智巡。（12-bridge-service.sh）=====
+# 这两个地址行要在跑 12 之前就有（可以先空着）；整行没有的话脚本会补成普惠智巡测试环境的地址。
+# 津点云调普惠智巡接口的地址（服务器对服务器，可以是内网地址）
+JDY2_BRIDGE_PEER_BASE=
+# 从津点云跳去普惠智巡时浏览器打开的地址（必须是用户浏览器能打开的）
+JDY2_BRIDGE_PEER_LANDING=
+# 两把对接密钥，和普惠智巡各填对方的，两把不能一样（openssl rand -hex 32）
+JDY2_BRIDGE_INBOUND_SECRET=
+JDY2_BRIDGE_OUTBOUND_SECRET=
+
+# 域名和证书不用手写：放好证书后跑 13-domain.sh <域名>，它会写 JDY2_DOMAIN / JDY2_SSL_CERT / JDY2_SSL_KEY / JDY2_PUBLIC_BASE。
+# 模型密钥不在这个文件里：直接填 /opt/jdy2/ai-service/.env（见部署文档）。

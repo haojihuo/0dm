@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      var coverSupport = 'CSS' in window && typeof CSS.supports === 'function' && (CSS.supports('top: env(a)') ||
+        CSS.supports('top: constant(a)'))
+      document.write(
+        '<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0' +
+        (coverSupport ? ', viewport-fit=cover' : '') + '" />')
+    </script>
+    <title></title>
+    <link rel="preload" as="image" href="./static/images/loading/orbit.png" />
+    <link rel="preload" as="image" href="./static/images/loading/rocket.png" />
+    <link rel="preload" as="image" href="./static/images/loading/cloud.png" />
+    <link rel="stylesheet" href="./static/css/wang-editor.css" />
+    <!--preload-links-->
+    <!--app-context-->
+  </head>
+  <body>
+    <div id="app"><!--app-html--></div>
+    <script src="./static/config/app-config.js"></script>
+    <script>
+      window.__APP_CONFIG__ = window.__APP_CONFIG__ || {
+        API_BASE_URL: 'https://mp.jdyclouds.com',
+        CLOUD_API_URL: 'https://mp.jdyclouds.com',
+        CLOUD_WEB_BASE_URL: 'https://cloud.jdyclouds.com'
+      }
+    </script>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+# 过渡 ACL 示例（静态账号）。正式环境请改用 JWT / Api.mqttauthcheck。
+# Mosquitto: acl_file /path/to/acl
+
+# 服务端发布：只写
+user mqtt_publisher
+topic write admin/push/#
+
+# 若仍保留共享只读账号（不推荐上生产）：
+# user mqtt_subscriber_readonly
+# topic read admin/push/#
+#
+# 注意：共享只读仍可订阅任意 adminid，仅能防伪造发布。

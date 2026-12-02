@@ -1,0 +1,41 @@
+{
+	"name": "ybluesky/h2o",
+    "description": "h2o framework is a lightweight framework",
+    "keywords": ["h2o", "framework", "ybluesky"],
+    "homepage": "https://github.com/ybluesky/h2o",
+    "type": "project",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "ybluesky",
+            "email": "xjz1688@1688.com",
+            "homepage": "https://github.com/ybluesky/h2o",
+            "role": "Founder and project lead"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/ybluesky/h2o/issues",
+        "wiki": "https://github.com/ybluesky/h2o/wiki",
+        "source": "https://github.com/ybluesky/h2o"
+    },
+    "minimum-stability": "stable",
+    "require": {
+    	"php": ">=5.4.0",
+    	"ezyang/htmlpurifier": "4.6.*",
+    	"swiftmailer/swiftmailer": "~5.0",
+    	"gregwar/captcha": "1.*", 
+    	"phpoffice/phpexcel": "1.8.*",
+        "foolz/sphinxql-query-builder":">=1.1.0"
+    },
+    "autoload": {
+    	"psr-4": {"H2O\\": ""},
+    	"files": ["ali/sms/api.php"]
+    },
+    "config": {
+        "secure-http": false
+    },
+    "repositories": [
+        {"type": "composer", "url": "http://packagist.phpcomposer.com"},
+        {"packagist": false}
+    ]
+}

@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# 17：文件服务 oss-service（上游 services/oss-service，之前 5174 一直没部署 → 表单里任何图片 / 附件上传都 500：
+#     网关 /api/v1/oss/files 透传到 ATOMIC_OSS_URL=127.0.0.1:9209 连不上）。AI 小工具的「拍照识别」要能上传图片，所以补上。
+#     —— /opt/jdy2/newcube/services/oss-service、库 jdy2_newcube_oss、池 jdy2-oss、127.0.0.1:9209；
+#        local 盘：文件落 storage/app/public/<key>，access_url = <公网>/storage/<key>，由 5174 前端站 `location ^~ /storage/` 直出（04）。
+#     它已加进 lib.sh 的 APPS，所以 update.sh（composer / migrate / 健康）与 health.sh 以后自动带上；本脚本只负责首次就绪。幂等。
+#     只碰 /opt/jdy2、jdy2_* 库、jdy2-* 配置；php-fpm / nginx 只 -t 后 reload。
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+[[ "$(id -u)" == 0 ]] || die "要 root"
+load_conf
+
+OSS_ROOT=$JDY2_BE/services/oss-service
+OSS_DB=${DB_PREFIX}newcube_oss
+OSS_PORT=9209
+guard_path "$OSS_ROOT"; guard_db "$OSS_DB"
+[[ -f "$OSS_ROOT/artisan" ]] || die "缺 $OSS_ROOT（上游树里没有 oss-service？）"
+printf '%s\n' "${APPS[@]}" | grep -q '^oss ' || die "lib.sh 的 APPS 里没有 oss（先推新版 lib.sh）"
+
+# ---- 1. 数据库（jdy2 用户在 01 里已对 jdy2\_% 全权，这里只建库）-------------------------------
+mysql_root -e "CREATE DATABASE IF NOT EXISTS \`$OSS_DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+log "库 $OSS_DB 就绪"
+
+# ---- 2. .env / composer / migrate / storage:link：复用 03，只跑 oss 一个 --------------------
+ONLY_APP=oss bash "$JDY2_BIN/03-backend.sh" | grep -vE '^JDY2_03_DONE$'
+[[ -L "$OSS_ROOT/public/storage" ]] || die "storage:link 没生效：$OSS_ROOT/public/storage"
+# 上传目录由 php-fpm 运行用户写
+mkdir -p "$OSS_ROOT/storage/app/public"
+chmod -R a+rwX "$OSS_ROOT/storage"
+
+# ---- 3. php-fpm 池 + nginx 站点（04 全量渲染，幂等；同时把前端站 /storage/ 路由改到 9209）------
+bash "$JDY2_BIN/04-fpm-nginx.sh"
+
+# ---- 4. 自检 -------------------------------------------------------------------------------
+code=$(http_code "http://127.0.0.1:$OSS_PORT/health" 10)
+[[ "$code" == 200 ]] || die "oss-service /health 返回 $code"
+log "oss-service /health 200"
+
+# 真上传一张 1x1 PNG（enterprise_id=0 不合法会 422，用 1；biz_domain 标记为自检，随后删掉）
+tmp=/tmp/jdy2-oss-probe.png; guard_path "$tmp"
+printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' | base64 -d > "$tmp"
+resp=$(curl -s -m 20 -X POST "http://127.0.0.1:$OSS_PORT/api/v1/oss/files" -H 'Accept: application/json' \
+  -F enterprise_id=1 -F biz_domain=jdy2-selfcheck -F visibility=public -F "file=@$tmp;type=image/png" || true)
+rm -f "$tmp"
+# POST 返回模型本身（object_key），前端随后 GET /oss/files/{id} 拿 access_url —— 自检也照这个顺序走
+id=$(printf '%s' "$resp" | php -r '$j=json_decode(stream_get_contents(STDIN),true); echo $j["id"]??"";')
+[[ -n "$id" ]] || die "上传自检失败：$resp"
+url=$(curl -s -m 10 -H 'Accept: application/json' "http://127.0.0.1:$OSS_PORT/api/v1/oss/files/$id" | php -r '$j=json_decode(stream_get_contents(STDIN),true); echo $j["access_url"]??"";')
+[[ -n "$url" ]] || die "GET /oss/files/$id 没有 access_url"
+log "上传 OK：#$id → $url"
+# 通过 5174 前端站拿回来（走 location ^~ /storage/ → 9209）
+path=${url#*://*/}
+c2=$(http_code "http://127.0.0.1:$FRONT_PORT/$path" 10)
+[[ "$c2" == 200 ]] || die "前端站 /$path 返回 $c2（04 的 /storage/ location 没生效？）"
+log "前端站直出 OK：/$path"
+[[ -z "$id" ]] || curl -s -m 10 -o /dev/null -X DELETE "http://127.0.0.1:$OSS_PORT/api/v1/oss/files/$id" || true
+
+# ---- 5. 网关指向：ATOMIC_OSS_URL 早在 03 里就写成 127.0.0.1:9209，确认一下 ----------------------
+grep -qE "^ATOMIC_OSS_URL=http://127.0.0.1:$OSS_PORT" "$JDY2_BE/backend/.env" || warn "网关 .env 的 ATOMIC_OSS_URL 不是 127.0.0.1:$OSS_PORT，网关侧上传仍会失败"
+grep -qE "^OSS_PUBLIC_URL=" "$JDY2_BE/backend/.env" || warn "网关 .env 没有 OSS_PUBLIC_URL"
+
+log "oss-service 就绪  $(date '+%F %T')"
+echo JDY2_17_DONE

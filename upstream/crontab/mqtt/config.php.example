@@ -1,0 +1,98 @@
+<?php
+
+require('phpMQTT.php');
+
+$settingsFile = __DIR__ . '/settings.php';
+if (!is_file($settingsFile)) {
+	$settingsFile = __DIR__ . '/settings.example.php';
+}
+$mqttConfig = include $settingsFile;
+if (!is_array($mqttConfig)) {
+	$mqttConfig = [];
+}
+// 兼容旧单账号字段 → publisher
+if (empty($mqttConfig['publisher_username']) && !empty($mqttConfig['username'])) {
+	$mqttConfig['publisher_username'] = $mqttConfig['username'];
+}
+if (empty($mqttConfig['publisher_password']) && !empty($mqttConfig['password'])) {
+	$mqttConfig['publisher_password'] = $mqttConfig['password'];
+}
+$GLOBALS['mqttConfig'] = $mqttConfig;
+
+/**
+ * 根据 adminid 生成点对点推送主题
+ *
+ * @param string|int $adminid
+ * @return string
+ */
+function getAdminTopic($adminid)
+{
+	global $mqttConfig;
+	$prefix = !empty($mqttConfig['topic_prefix']) ? rtrim((string)$mqttConfig['topic_prefix'], '/') : 'admin/push';
+	return $prefix . '/' . $adminid;
+}
+
+/**
+ * 生成 MQTT 客户端 ID
+ *
+ * @param string|int $adminid
+ * @param string $role
+ * @return string
+ */
+function getAdminClientId($adminid, $role)
+{
+	return 'phpMQTT-' . $role . '-' . $adminid . '-' . getmypid();
+}
+
+/**
+ * 校验 adminid 参数
+ *
+ * @param mixed $adminid
+ * @return bool
+ */
+function isValidAdminId($adminid)
+{
+	return $adminid !== null && $adminid !== '' && preg_match('/^[a-zA-Z0-9_-]+$/', $adminid);
+}
+
+/**
+ * 创建并连接 MQTT 客户端（始终使用服务端发布账号；禁止用前端订阅口令发布）
+ *
+ * @param string|int $adminid
+ * @param string $role
+ * @return Bluerhinos\phpMQTT|false
+ */
+function createMqttClient($adminid, $role)
+{
+	global $mqttConfig;
+
+	$clientId = getAdminClientId($adminid, $role);
+	$mqtt = new Bluerhinos\phpMQTT($mqttConfig['server'], $mqttConfig['port'], $clientId);
+
+	$user = !empty($mqttConfig['publisher_username'])
+		? (string)$mqttConfig['publisher_username']
+		: (isset($mqttConfig['username']) ? (string)$mqttConfig['username'] : '');
+	$pass = !empty($mqttConfig['publisher_password'])
+		? (string)$mqttConfig['publisher_password']
+		: (isset($mqttConfig['password']) ? (string)$mqttConfig['password'] : '');
+
+	if ($user === '' || $pass === '') {
+		return false;
+	}
+	if (!$mqtt->connect(true, null, $user, $pass)) {
+		return false;
+	}
+
+	return $mqtt;
+}
+
+/**
+ * 打印脚本用法
+ *
+ * @param string $script
+ * @param string $usage
+ */
+function printUsage($script, $usage)
+{
+	echo "用法: php {$script} {$usage}\n";
+}

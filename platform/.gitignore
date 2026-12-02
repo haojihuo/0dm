@@ -1,0 +1,42 @@
+# ---- 依赖与构建产物（各子项目自己的 .gitignore 仍然生效）----
+**/vendor/
+**/node_modules/
+**/dist/
+**/.phpunit.cache/
+**/.phpunit.result.cache
+
+# ---- 本地环境与密钥：真正的配置在服务器 /opt/jdy2/jdy2.conf 与各服务 .env，不进仓库 ----
+.env
+.env.*
+!.env.example
+**/storage/logs/*.log
+**/storage/*.key
+**/auth.json
+jdy2.conf
+mysql-root.cnf
+.gitee-credentials
+.env.secrets
+*.pem
+*.key
+
+# ---- 运行时生成的东西（上传的文件、缓存、会话、编译过的模板）----
+**/storage/app/private/*
+**/storage/app/public/*
+**/storage/framework/cache/data/*
+**/storage/framework/sessions/*
+**/storage/framework/views/*
+**/storage/framework/testing/*
+**/storage/dev-logs/
+**/bootstrap/cache/*.php
+!.gitignore
+.npm-cache/
+__pycache__/
+
+# ---- 不进这个仓库：报告生成的本机实验目录（不部署；类型包是从真实企业的报告里提炼的）----
+/report-service/
+
+# ---- 编辑器 / 系统 ----
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

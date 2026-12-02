@@ -1,0 +1,27 @@
+# mosquitto.conf 片段示例（需已安装 mosquitto-go-auth）
+# 将 jwt_secret 换成与 mqtt/settings.php 中 jwt_secret 相同的值
+
+listener 1883
+protocol mqtt
+
+listener 8083
+protocol websockets
+socket_domain ipv4
+
+allow_anonymous false
+
+auth_plugin /usr/lib/mosquitto_auth_plugin.so
+# 下列为示意，以实际 go-auth 文档为准：
+# auth_opt_backends jwt
+# auth_opt_jwt_secret change_me_subscribe_jwt_secret_use_long_random
+# auth_opt_jwt_userfield sub
+#
+# 若用 HTTP 后端：
+# auth_opt_backends http
+# auth_opt_http_host crontab.jdyclouds.com
+# auth_opt_http_port 443
+# auth_opt_http_getuser_uri /web/Api.mqttauthcheck
+# auth_opt_http_superuser_uri /web/Api.mqttauthcheck
+# auth_opt_http_aclcheck_uri /web/Api.mqttauthcheck
+# auth_opt_http_with_tls true
+# auth_opt_http_headers X-Mqtt-Auth-Key:change_me_broker_http_auth_key

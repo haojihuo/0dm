@@ -1,0 +1,9 @@
+<?php
+/**
+ * 数据工厂定时回调。复制为 factory.php，勿提交真实密钥。
+ * cron_callback_secret 必须与 mp 后端、datafactory-service 的 CRON_CALLBACK_SECRET 相同。
+ * runfactory.php 会把它放进请求头 X-Cron-Secret，不能写进 URL。
+ */
+return [
+	'cron_callback_secret' => '',
+];
